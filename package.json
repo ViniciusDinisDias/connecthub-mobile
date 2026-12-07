@@ -65,7 +65,11 @@
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/integration/"
+      "/integration/",
+      "<rootDir>/backend/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/backend/"
     ]
   }
 }

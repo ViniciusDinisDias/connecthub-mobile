@@ -1,7 +1,7 @@
 # ConnectHub Mobile — Documentação técnica
 
 Aplicativo iOS/Android do **ConnectHub** (ETEC Camargo Aranha), construído com **Expo SDK 58**.
-Consome a mesma API do site (`connecthub-backend`, contrato em `docs/openapi.yaml`) e reproduz todas as
+Consome a mesma API do site (pasta `backend/`, contrato em `backend/docs/openapi.yaml`) e reproduz todas as
 funcionalidades do front-end web, com padrões de interface próprios de celular.
 
 > Versão do documento: 1.0 · App 1.0.0 · Expo SDK 58 · React Native 0.88 · React 19.3
@@ -94,7 +94,7 @@ As versões nativas seguem a tabela oficial do SDK (`expo/bundledNativeModules.j
 
 ### 1) Suba a API
 ```bash
-cd connecthub-backend
+cd backend
 npm install
 SEED_DEMO=true npm run dev          # http://localhost:3000 (dados em memória + usuários de demonstração)
 ```
@@ -543,7 +543,7 @@ Galeria (expo-image-picker)
 ```bash
 npm test                                                            # 33 testes
 # contrato: suba a API de teste (dados em memória) e rode
-SEED_DEMO=true PORT=3010 npm start                                  # no connecthub-backend
+SEED_DEMO=true PORT=3010 npm start                                  # na pasta backend
 CONNECTHUB_API_URL=http://localhost:3010 npm run test:contract      # 11 testes
 ```
 O teste de contrato **cria e apaga dados**: use sempre uma API de teste. Ele usa `undici` porque o preset do

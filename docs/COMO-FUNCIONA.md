@@ -15,7 +15,7 @@ O ConnectHub é um app onde os alunos da ETEC Camargo Aranha **publicam seus pro
 
 ```
 ┌──────────────────────────┐        HTTP + JSON         ┌──────────────────────────┐
-│   APP (connecthub-mobile)│  ───── pedido ───────────▶ │  API (connecthub-backend)│
+│   APP (connecthub-mobile)│  ───── pedido ───────────▶ │  API (pasta backend)     │
 │   telas, botões, cache   │  ◀──── resposta ────────── │  regras, login, dados    │
 │   Expo / React Native    │                            │  Node.js                 │
 └──────────────────────────┘                            └────────────┬─────────────┘

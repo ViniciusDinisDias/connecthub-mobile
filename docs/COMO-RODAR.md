@@ -3,19 +3,19 @@
 Guia para rodar o projeto em um computador que **só tem o VS Code**.
 No fim você terá o app abrindo **no navegador** e, se a rede deixar, **no celular pelo Expo Go**.
 
-O projeto tem duas partes, e as duas precisam estar rodando ao mesmo tempo:
+O projeto tem duas partes, que ficam **no mesmo repositório** e precisam estar rodando ao mesmo tempo:
 
 | Parte | Pasta | O que faz | Porta |
 |---|---|---|---|
-| API (back-end) | `connecthub-backend` | Guarda usuários, projetos, curtidas e fotos | 3000 |
+| API (back-end) | `connecthub-mobile/backend` | Guarda usuários, projetos, curtidas e fotos | 3000 |
 | App (mobile) | `connecthub-mobile` | As telas que a pessoa usa | 8081 |
 
 ---
 
 ## 0. Antes de sair de casa
 
-- [ ] Os **dois projetos** precisam estar no GitHub atualizados **ou** num pendrive.
-  - No pendrive, **não copie a pasta `node_modules`**: ela é enorme e é recriada com `npm install`.
+- [ ] O projeto `connecthub-mobile` (que já inclui a pasta `backend`) precisa estar no GitHub atualizado **ou** num pendrive.
+  - No pendrive, **não copie as pastas `node_modules`** (a da raiz e a de `backend`): são enormes e são recriadas com `npm install`.
 - [ ] No celular, instale o **Expo Go** (Play Store ou App Store).
 - [ ] (Opcional, mas recomendado) Baixe o instalador do Node.js em casa e leve no pendrive, caso a internet da escola seja lenta: https://nodejs.org → versão **LTS**.
 
@@ -71,15 +71,16 @@ Se mesmo assim não deixar, troque o terminal do VS Code para **Command Prompt**
 
 ## 2. Pegar o código
 
-**Opção A — GitHub sem Git (mais simples):** em cada repositório no GitHub, clique em **Code → Download ZIP** e extraia.
-**Opção B — Pendrive:** copie as pastas para o computador (ex.: na Área de Trabalho).
+**Opção A — GitHub sem Git (mais simples):** no repositório do GitHub, clique em **Code → Download ZIP** e extraia.
+**Opção B — Pendrive:** copie a pasta para o computador (ex.: na Área de Trabalho).
 
-Deixe as duas pastas lado a lado:
+A estrutura fica assim:
 
 ```
-Área de Trabalho/
-├── connecthub-backend/
-└── connecthub-mobile/
+connecthub-mobile/
+├── backend/      ← a API
+├── src/          ← o app
+└── ...
 ```
 
 No VS Code: **Arquivo → Abrir Pasta** → escolha `connecthub-mobile`.
@@ -91,7 +92,7 @@ No VS Code: **Arquivo → Abrir Pasta** → escolha `connecthub-mobile`.
 No terminal do VS Code:
 
 ```powershell
-cd ..\connecthub-backend
+cd backend
 npm install
 npm run dev
 ```
@@ -161,7 +162,7 @@ Se não abrir, a rede bloqueia aparelhos de conversarem entre si → vá para o 
 
 ### Plano C — API publicada na internet + túnel (funciona em qualquer rede)
 
-Precisa ser preparado **em casa, antes**: publicar a API no Render seguindo o `DEPLOY.md` do `connecthub-backend`. Você terá uma URL como `https://connecthub-api.onrender.com`.
+Precisa ser preparado **em casa, antes**: publicar a API no Render seguindo o `backend/DEPLOY.md` (no Render, configure o **Root Directory** como `backend`). Você terá uma URL como `https://connecthub-api.onrender.com`.
 
 Na escola:
 
@@ -204,7 +205,7 @@ Na escola:
 | "execução de scripts foi desabilitada" | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` ou use o Command Prompt. |
 | `npm install` muito lento ou com erro de rede | Internet da escola bloqueando o npm. Tente o roteador do celular. |
 | App mostra **"Sem conexão"** | A API (terminal 1) não está rodando. Confira http://localhost:3000/api/health. |
-| API não mostra a mensagem "ConnectHub API em…" | Veja se o `connecthub-backend` está atualizado (a correção para Windows está em `src/main.js`). |
+| API não mostra a mensagem "ConnectHub API em…" | Veja se a pasta `backend` está atualizada (a correção para Windows está em `src/main.js`). |
 | "Port 8081 is being used" | Responda **Y** (usa a 8082) ou feche o outro terminal que está rodando o app. |
 | Expo Go: "Could not connect" / "Erro ao acessar site" | O celular não alcança o computador: tente o Plano B ou C (passo 6). |
 | Expo Go pede para atualizar | Atualize o Expo Go na loja. O projeto usa o **SDK 58**. |

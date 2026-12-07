@@ -2,7 +2,7 @@
 
 App iOS/Android do **ConnectHub** (ETEC Camargo Aranha): projetos e talentos dos alunos no celular.
 Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router · TanStack Query.
-Consome a mesma API do site (`connecthub-backend`, contrato em `docs/openapi.yaml`) — nada muda no back-end.
+Consome a mesma API do site, que fica na pasta [backend/](backend/) (contrato em `backend/docs/openapi.yaml`).
 
 - **Passo a passo para rodar do zero (ex.: na escola):** [docs/COMO-RODAR.md](docs/COMO-RODAR.md)
 - **Como o projeto funciona (para entender e apresentar):** [docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md)
@@ -11,7 +11,8 @@ Consome a mesma API do site (`connecthub-backend`, contrato em `docs/openapi.yam
 ## Rodar
 
 ```bash
-# 1) API (no connecthub-backend)
+# 1) API (em outro terminal)
+cd backend && npm install
 SEED_DEMO=true npm run dev            # http://localhost:3000 · login demo: lucas@exemplo.com / connecthub123
 
 # 2) App
