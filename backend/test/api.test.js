@@ -1,3 +1,5 @@
+// anotação: testes "de ponta a ponta" da API: sobe o servidor de verdade e faz pedidos HTTP pra ele.
+// usa o test runner que já vem no Node (node:test), sem Jest. roda com "npm test".
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPersistence } from '../src/infrastructure/persistence/index.js';
@@ -7,12 +9,16 @@ import { createApp } from '../src/main.js';
 // Roda a mesma suíte em memória e, se TEST_DATABASE_URL existir, também em PostgreSQL.
 const persistence = createPersistence(process.env.TEST_DATABASE_URL);
 await persistence.init(); await persistence.reset(); await seedDemo(persistence);
+// anotação: listen(0) = o sistema escolhe uma porta livre qualquer (não briga com a 3000 se a API estiver rodando)
 const server = createApp({ persistence, secret: 'test', allowedOrigins: ['https://site.exemplo.com'] }).listen(0);
 const base = `http://localhost:${server.address().port}`;
+// anotação: função de ajuda pra fazer os pedidos: já coloca o JSON, o token e lê a resposta.
+// 204 não tem corpo, por isso data fica null nesse caso.
 const call = async (path, { method = 'GET', body, token, headers = {} } = {}) => {
   const res = await fetch(base + path, { method, body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }), ...headers } });
   return { status: res.status, headers: res.headers, data: res.status === 204 ? null : await res.json().catch(() => null) };
 };
+// anotação: depois de todos os testes, desliga o servidor e o banco (senão o processo fica preso aberto)
 test.after(async () => { server.close(); await persistence.close(); });
 
 test('health e raiz', async () => {
@@ -20,6 +26,7 @@ test('health e raiz', async () => {
   assert.equal((await call('/')).data.service, 'connecthub-api');
 });
 
+// anotação: site permitido recebe o header; site estranho ("invasor") não recebe nada
 test('CORS: libera só origens permitidas e responde preflight', async () => {
   const ok = await call('/api/meta', { headers: { Origin: 'https://site.exemplo.com' } });
   assert.equal(ok.headers.get('access-control-allow-origin'), 'https://site.exemplo.com');
@@ -29,6 +36,7 @@ test('CORS: libera só origens permitidas e responde preflight', async () => {
   assert.equal(pre.status, 204);
 });
 
+// anotação: esses números (4 projetos, 3 destaques, 7 alunos) vêm do seed.js
 test('lista, filtra e mostra autores', async () => {
   const all = (await call('/api/projects')).data;
   assert.equal(all.length, 4);
@@ -48,9 +56,12 @@ test('comunidade, talentos e meta', async () => {
   assert.equal((await call('/api/members/joao-pereira')).data.projects.length, 1);
   const meta = (await call('/api/meta')).data;
   assert.ok(meta.tags.includes('React') && meta.skills.includes('Node.js') && meta.courses.length === 5);
+  // anotação: o e-mail de login NUNCA pode aparecer na lista pública
   assert.equal(members[0].email, undefined);
 });
 
+// anotação: o teste mais completo, faz o caminho que um aluno faria no app, conferindo cada status:
+// 201 criado, 409 e-mail repetido, 400 dados errados, 401 sem login, 403 projeto dos outros, 204 excluído.
 test('fluxo: cadastro, publicar, curtir, perfil e excluir', async () => {
   const reg = await call('/api/auth/register', { method: 'POST', body: { name: 'Aluno Teste', email: 'teste@x.com', password: '12345678', course: 'Nutrição', year: '1º ano', skills: 'Saúde' } });
   assert.equal(reg.status, 201);
@@ -61,6 +72,7 @@ test('fluxo: cadastro, publicar, curtir, perfil e excluir', async () => {
   const pub = await call('/api/projects', { method: 'POST', token, body: { title: 'Cardápio Escolar', summary: 'Cardápio equilibrado para a cantina.', course: 'Nutrição', year: '1º ano', tags: 'Saúde, Nutrição' } });
   assert.equal(pub.status, 201);
   assert.equal(pub.data.authors[0].slug, 'aluno-teste');
+  // anotação: curtir 2 vezes = curte e descurte (1 e depois 0)
   const like = await call('/api/projects/cardapio-escolar/like', { method: 'POST', token });
   assert.deepEqual([like.data.likes, like.data.liked], [1, true]);
   assert.equal((await call('/api/projects/cardapio-escolar/like', { method: 'POST', token })).data.likes, 0);
@@ -78,7 +90,9 @@ test('login: credenciais do seed e senha errada', async () => {
 });
 
 // ---------- v1.1: edição, contatos, fotos e desempenho ----------
+// anotação: um PNG de verdade de 1x1 pixel, em base64, pra testar o envio de imagem
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+// anotação: atalhos: signup cadastra e devolve o token; upload manda uma foto; profileBody monta o corpo do perfil
 const signup = async (name, email) => (await call('/api/auth/register', { method: 'POST', body: { name, email, password: '12345678', course: 'Marketing', year: '2º ano' } })).data.token;
 const upload = (token, data = PNG) => call('/api/images', { method: 'POST', token, body: { data } });
 const profileBody = (extra = {}) => ({ bio: '', skills: '', course: 'Marketing', year: '2º ano', ...extra });
@@ -96,6 +110,7 @@ test('editar projeto: só autores, endereço estável e validação', async () =
   assert.equal(edited.status, 200);
   assert.deepEqual([edited.data.slug, edited.data.title, edited.data.link, edited.data.tags], ['projeto-editavel', 'Título Novo', 'https://exemplo.com/p', ['C']]);
   assert.equal((await call('/api/projects/projeto-editavel')).data.summary, 'Resumo atualizado do projeto.');
+  // anotação: link "javascript:" tem que ser recusado (seria uma brecha de XSS)
   assert.equal((await call('/api/projects/projeto-editavel', { method: 'PUT', token: autor, body: { ...base, link: 'javascript:alert(1)' } })).data.details.link !== undefined, true);
 });
 
@@ -125,6 +140,7 @@ test('imagens: valida, serve com cache longo e só aceita as do próprio usuári
 
   const sent = await upload(dono);
   assert.equal(sent.status, 201);
+  // anotação: baixa a imagem e confere o tipo, o cache de 1 ano e o 304 quando manda o ETag
   const res = await fetch(base + sent.data.url);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type'), 'image/png');
@@ -132,6 +148,7 @@ test('imagens: valida, serve com cache longo e só aceita as do próprio usuári
   assert.equal((await fetch(base + sent.data.url, { headers: { 'If-None-Match': res.headers.get('etag') } })).status, 304);
   assert.equal((await fetch(`${base}/api/images/00000000-0000-4000-8000-000000000000`)).status, 404);
 
+  // anotação: o intruso tenta usar a foto da outra pessoa e não consegue
   assert.equal((await call('/api/profile', { method: 'PUT', token: intruso, body: profileBody({ avatar: sent.data.url }) })).data.details.avatar !== undefined, true);
   assert.equal((await call('/api/profile', { method: 'PUT', token: dono, body: profileBody({ avatar: sent.data.url }) })).data.avatar, sent.data.url);
   assert.equal((await call('/api/members/dona-foto')).data.avatar, sent.data.url);
@@ -150,6 +167,7 @@ test('imagens: valida, serve com cache longo e só aceita as do próprio usuári
   assert.equal((await fetch(base + cover.data.url)).status, 404);
 });
 
+// anotação: testes de desempenho: lista vem sem descrição (mais leve) e o 304 evita baixar de novo
 test('listas omitem a descrição longa e usam ETag (304)', async () => {
   const first = await fetch(`${base}/api/projects`);
   const list = await first.json();

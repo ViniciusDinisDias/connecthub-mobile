@@ -1,13 +1,17 @@
+// anotação: regras do PROJETO (validação e montagem). mesma ideia do user.js.
 import { randomUUID } from 'node:crypto';
 import { ValidationError } from './errors.js';
 import { COURSES, YEARS, clean, splitList, imageIdOf } from './shared.js';
 
 /** "current" (opcional) preserva a imagem quando o cliente não envia o campo — útil na edição. */
+// anotação: serve tanto pra criar quanto pra editar. na criação o current fica vazio ({}).
 export function parseProject(input, current = {}) {
   const data = {
     title: clean(input.title), subtitle: clean(input.subtitle), summary: clean(input.summary),
     description: clean(input.description), course: clean(input.course), year: clean(input.year),
+    // anotação: tags limitadas a 8 (o padrão do splitList é 10)
     tags: splitList(input.tags, 8), link: clean(input.link),
+    // anotação: se "image" não veio, mantém a imagem atual do projeto
     image: clean(input.image === undefined ? current.image : input.image),
   };
   const errors = {};
@@ -17,12 +21,16 @@ export function parseProject(input, current = {}) {
   if (data.description.length > 4000) errors.description = 'Máximo de 4000 caracteres.';
   if (!COURSES.includes(data.course)) errors.course = 'Selecione o curso.';
   if (!YEARS.includes(data.year)) errors.year = 'Selecione o ano.';
+  // anotação: só aceita link http/https. isso bloqueia "javascript:..." (ataque XSS), tem até teste pra isso.
   if (data.link && (data.link.length > 500 || !/^https?:\/\/\S+$/i.test(data.link))) errors.link = 'Use um link começando com http:// ou https://';
   if (data.image && !imageIdOf(data.image)) errors.image = 'Imagem inválida.';
   if (Object.keys(errors).length) throw new ValidationError('Verifique os campos.', errors);
   return data;
 }
 
+// anotação: monta o projeto novo. quem cria vira o primeiro (e único) autor.
+// likes começa vazio, featured (destaque) começa false.
+// hue = um número de 0 a 359 (cor no círculo de cores) pra cada projeto ter uma cor de capa diferente.
 export function buildProject({ input, authorId, slug }) {
   return {
     id: randomUUID(), slug, ...input,
